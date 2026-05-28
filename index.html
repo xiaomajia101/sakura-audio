@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>&#27185;&#33457;&#26641;&#31616;&#20171;&#35821;&#38899;</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #fff3f8, #fffafa 50%, #fff6fa);
+      color: #33252b;
+    }
+
+    .wrap {
+      width: min(760px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 36px 0 52px;
+    }
+
+    header {
+      text-align: center;
+      padding: 18px 16px 26px;
+    }
+
+    .branch {
+      font-size: 34px;
+      letter-spacing: 8px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 8vw, 48px);
+      line-height: 1.12;
+      color: #9d3159;
+      letter-spacing: .04em;
+    }
+
+    .sub {
+      margin-top: 10px;
+      color: #7b5b66;
+      font-size: 17px;
+    }
+
+    main {
+      position: relative;
+      padding: 26px;
+      background: rgba(255, 255, 255, .96);
+      border: 1px solid #f3d4df;
+      border-radius: 16px;
+      box-shadow: 0 18px 46px rgba(128, 57, 85, .13);
+      overflow: hidden;
+    }
+
+    .corner {
+      position: absolute;
+      color: #ef9ab9;
+      opacity: .75;
+      font-size: 42px;
+    }
+
+    .one {
+      top: 14px;
+      right: 20px;
+      transform: rotate(18deg);
+    }
+
+    .two {
+      bottom: 18px;
+      left: 20px;
+      transform: rotate(-16deg);
+    }
+
+    .player {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    button {
+      justify-self: start;
+      border: 0;
+      border-radius: 999px;
+      background: #c94f7c;
+      color: white;
+      padding: 13px 22px;
+      font-size: 17px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(201, 79, 124, .22);
+    }
+
+    audio {
+      width: 100%;
+    }
+
+    p {
+      position: relative;
+      z-index: 1;
+      line-height: 1.9;
+      margin: 0;
+      white-space: pre-wrap;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="branch">&#127800; &#127800; &#127800;</div>
+      <h1>&#27185;&#33457;&#26641;&#31616;&#20171;&#35821;&#38899;</h1>
+      <div class="sub">&#25195;&#30721;&#25910;&#21548; &#183; &#26149;&#26085;&#27185;&#33457;&#23567;&#30693;&#35782;</div>
+    </header>
+
+    <main>
+      <div class="corner one">&#127800;</div>
+      <div class="corner two">&#127800;</div>
+
+      <div class="player">
+        <button id="play">&#25773;&#25918;&#31616;&#20171;</button>
+        <audio id="audio" controls preload="auto" src="sakura_intro.mp3"></audio>
+      </div>
+
+      <p>&#27185;&#33457;&#26641;&#26159;&#34103;&#34183;&#31185;&#27185;&#23646;&#30340;&#33853;&#21494;&#20052;&#26408;&#65292;&#21407;&#20135;&#20110;&#20013;&#22269;&#12290;&#26149;&#22825;&#24320;&#33457;&#65292;&#33457;&#33394;&#22810;&#20026;&#31881;&#30333;&#65292;&#38750;&#24120;&#28418;&#20142;&#65292;&#26159;&#24120;&#35265;&#30340;&#35266;&#36175;&#26641;&#26408;&#12290;
+&#26641;&#24178;&#65306;&#26641;&#30382;&#32043;&#35088;&#33394;&#25110;&#28784;&#33394;&#65292;&#26377;&#20809;&#27901;&#65292;&#34920;&#38754;&#26377;&#32454;&#27178;&#32441;&#65292;&#25163;&#24863;&#28201;&#28070;&#12290;
+&#33457;&#26421;&#65306;&#33457;&#29923;&#22810;&#20026;&#20116;&#29255;&#65292;&#26377;&#21333;&#29923;&#20063;&#26377;&#37325;&#29923;&#65292;&#39068;&#33394;&#26377;&#30333;&#12289;&#31881;&#12289;&#32418;&#31561;&#65292;&#24320;&#33457;&#26102;&#28385;&#26641;&#32321;&#33457;&#12290;
+&#21494;&#23376;&#65306;&#21494;&#23376;&#36793;&#32536;&#26377;&#38191;&#40831;&#65292;&#26377;&#20123;&#21697;&#31181;&#20808;&#24320;&#33457;&#21518;&#38271;&#21494;&#65292;&#26377;&#20123;&#33457;&#21494;&#19968;&#36215;&#38271;&#12290;
+&#35266;&#36175;&#65306;&#24120;&#29992;&#20110;&#20844;&#22253;&#12289;&#34903;&#36947;&#32511;&#21270;&#65292;&#24320;&#33457;&#26102;&#24418;&#25104;&#33457;&#28023;&#26223;&#35266;&#12290;
+&#39135;&#29992;&#65306;&#37096;&#20998;&#21697;&#31181;&#33457;&#29923;&#21487;&#21046;&#20316;&#27185;&#33457;&#33590;&#12289;&#31957;&#28857;&#65292;&#20294;&#26524;&#23454;&#37240;&#28073;&#19981;&#21487;&#21507;&#12290;
+&#33647;&#29992;&#65306;&#26641;&#30382;&#12289;&#21494;&#23376;&#21487;&#20837;&#33647;&#65292;&#26377;&#27490;&#21683;&#24179;&#21912;&#20316;&#29992;&#65292;&#25552;&#21462;&#29289;&#36824;&#33021;&#25252;&#32932;&#12290;</p>
+    </main>
+  </div>
+
+  <script>
+    const audio = document.getElementById("audio");
+    document.getElementById("play").addEventListener("click", () => audio.play());
+  </script>
+</body>
+</html>
