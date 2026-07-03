@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creator Research · YouTube 对标账号分析与选题生成</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      --ink: #33252b;
+      --ink-soft: #7b5b66;
+      --brand: #9d3159;
+      --brand-mid: #c94f7c;
+      --line: #f3d4df;
+      --card: rgba(255, 255, 255, .96);
+      --hot: #d43f00;
+      --ok: #2c7a4b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #fff3f8, #fffafa 50%, #fff6fa);
+      color: var(--ink);
+    }
+
+    .wrap {
+      width: min(1060px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 28px 0 60px;
+    }
+
+    header { text-align: center; padding: 10px 16px 22px; }
+    header .branch { font-size: 26px; letter-spacing: 6px; margin-bottom: 8px; }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 38px);
+      color: var(--brand);
+      letter-spacing: .04em;
+    }
+    header .sub { margin-top: 8px; color: var(--ink-soft); font-size: 15px; }
+    header a { color: var(--brand-mid); }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(128, 57, 85, .10);
+      padding: 22px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--brand);
+    }
+    h3 { margin: 22px 0 8px; font-size: 16px; color: var(--brand); }
+    .hint { color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; margin: 0 0 14px; }
+
+    /* tabs */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tabs button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tabs button.active {
+      background: var(--brand-mid);
+      border-color: var(--brand-mid);
+      color: #fff;
+    }
+    .tabpane { display: none; }
+    .tabpane.active { display: block; }
+
+    textarea, input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fffdfd;
+      color: var(--ink);
+    }
+    textarea { min-height: 170px; resize: vertical; line-height: 1.65; }
+    textarea:focus, input:focus { outline: 2px solid #f0b8cc; border-color: transparent; }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      background: var(--brand-mid);
+      color: #fff;
+      padding: 11px 22px;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(201, 79, 124, .22);
+    }
+    .btn.secondary {
+      background: #fff;
+      color: var(--brand-mid);
+      border: 1px solid var(--brand-mid);
+      box-shadow: none;
+    }
+    .btn.small { padding: 7px 14px; font-size: 13px; box-shadow: none; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btnrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+
+    /* manual table */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { color: var(--ink-soft); font-weight: 600; font-size: 13px; white-space: nowrap; }
+    td input { padding: 7px 9px; font-size: 13.5px; }
+    .tablewrap { overflow-x: auto; }
+    #manualTable td:nth-child(1) { min-width: 240px; }
+    #manualTable td:nth-child(2) { min-width: 110px; }
+    #manualTable td:nth-child(3) { min-width: 130px; }
+    .rowdel {
+      border: 0; background: none; color: #c06; cursor: pointer; font-size: 15px; padding: 4px;
+    }
+
+    .notice {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+    .notice.warn { background: #fff4ec; border: 1px solid #f5cdaf; color: #8a4a12; }
+    .notice.ok { background: #eefaf1; border: 1px solid #bfe6cc; color: #22623d; }
+
+    /* preview list */
+    .preview-item {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px;
+    }
+    .preview-item .meta { color: var(--ink-soft); white-space: nowrap; }
+
+    /* stats */
+    .statgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 12px 0 4px;
+    }
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fffdfd;
+    }
+    .stat .k { color: var(--ink-soft); font-size: 12.5px; margin-bottom: 4px; }
+    .stat .v { font-size: 20px; font-weight: 700; color: var(--brand); }
+
+    .tag {
+      display: inline-block;
+      background: #fdeef4;
+      border: 1px solid var(--line);
+      color: var(--brand);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 13px;
+      margin: 3px 6px 3px 0;
+    }
+    .tag .n { color: var(--ink-soft); font-size: 12px; }
+
+    .hotlist { list-style: none; margin: 8px 0 0; padding: 0; }
+    .hotlist li {
+      padding: 9px 0; border-bottom: 1px dashed var(--line);
+      display: flex; gap: 10px; align-items: baseline; font-size: 14px;
+    }
+    .hotlist .views { color: var(--hot); font-weight: 700; white-space: nowrap; min-width: 84px; }
+    .hotlist .vpd { color: var(--ink-soft); font-size: 12.5px; white-space: nowrap; }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; font-size: 13.5px; }
+    .bar-row .lbl { width: 150px; flex: none; }
+    .bar-track { flex: 1; height: 14px; background: #fdeef4; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #e58cae, var(--brand-mid)); border-radius: 999px; }
+    .bar-row .val { width: 190px; flex: none; color: var(--ink-soft); font-size: 12.5px; }
+    .lift-up { color: var(--ok); font-weight: 700; }
+    .lift-down { color: var(--ink-soft); }
+
+    .thumbgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .thumbgrid figure { margin: 0; font-size: 12.5px; }
+    .thumbgrid img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+    .thumbgrid figcaption { padding-top: 5px; line-height: 1.5; color: var(--ink-soft); }
+
+    .idea {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      background: #fffdfd;
+    }
+    .idea .t { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; }
+    .idea .row { font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; }
+    .idea .row b { color: var(--ink); font-weight: 600; }
+
+    details { margin-top: 10px; }
+    summary { cursor: pointer; color: var(--brand-mid); font-size: 13.5px; }
+    ul.plain { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.9; color: var(--ink-soft); }
+
+    footer { text-align: center; color: var(--ink-soft); font-size: 12.5px; padding-top: 8px; }
+    footer a { color: var(--brand-mid); }
+    #results { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="branch">🌸 📊 🌸</div>
+      <h1>Creator Research</h1>
+      <div class="sub">YouTube 对标账号分析 · 爆款拆解 · 原创选题生成(数据只在你的浏览器本地处理)</div>
+    </header>
+
+    <!-- ===================== 输入 ===================== -->
+    <section class="card">
+      <h2>① 导入对标频道的视频数据</h2>
+      <p class="hint">三种方式任选,可混用:解析结果会汇总到同一个列表。播放量和发布时间越全,分析越准;只有标题也能做定位、标题公式和选题分析。</p>
+
+      <div class="tabs" role="tablist">
+        <button class="active" data-tab="paste">📋 粘贴视频列表文本</button>
+        <button data-tab="manual">✏️ 手动录入</button>
+        <button data-tab="url">🔗 URL 抓取(可选)</button>
+      </div>
+
+      <!-- 粘贴 -->
+      <div class="tabpane active" id="pane-paste">
+        <p class="hint">
+          直接从对标频道的「视频」页面复制文字粘贴进来(标题、播放量、发布时间会被自动识别),
+          也支持每行「标题 <b>Tab或|</b> 播放量 <b>Tab或|</b> 发布时间」的格式。<br>
+          播放量支持:<code>1.2万</code> / <code>12万次观看</code> / <code>3.4K views</code> / <code>1,234,567</code>;
+          时间支持:<code>2025-06-01</code> / <code>3周前</code> / <code>2 months ago</code> 等。
+        </p>
+        <textarea id="pasteBox" placeholder="示例(两种格式都可以):
+
+新手常犯的5个剪辑错误,第3个最致命 | 32万 | 8个月前
+
+为什么你的视频没人看?算法逻辑一次讲透
+12万次观看 · 3周前"></textarea>
+        <div class="btnrow">
+          <button class="btn secondary small" id="fillSample">填充示例数据</button>
+          <button class="btn small" id="parsePaste">解析文本</button>
+          <span class="hint" id="parseMsg" style="margin:0"></span>
+        </div>
+      </div>
+
+      <!-- 手动 -->
+      <div class="tabpane" id="pane-manual">
+        <div class="tablewrap">
+          <table id="manualTable">
+            <thead>
+              <tr><th>视频标题 *</th><th>播放量</th><th>发布日期</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="btnrow">
+          <button class="btn secondary small" id="addRow">+ 添加一行</button>
+          <button class="btn small" id="importManual">加入分析列表</button>
+        </div>
+      </div>
+
+      <!-- URL -->
+      <div class="tabpane" id="pane-url">
+        <p class="hint">
+          每行一个 YouTube <b>视频链接</b>(watch / youtu.be / shorts)。系统会尝试在线抓取标题和缩略图;
+          抓取不到播放量和发布时间,导入后可在「手动录入」页补填。
+          如果网络抓取失败,会自动提示回退到粘贴/手动方式。<br>
+          <b>频道链接</b>暂不支持自动抓取:请打开频道的「视频」页,全选复制页面文字,回到「粘贴」页导入,效果相同。
+        </p>
+        <textarea id="urlBox" style="min-height:110px" placeholder="https://www.youtube.com/watch?v=xxxxxxxxxxx
+https://youtu.be/yyyyyyyyyyy"></textarea>
+        <div class="btnrow">
+          <button class="btn small" id="fetchUrls">抓取链接信息</button>
+          <span class="hint" id="urlMsg" style="margin:0"></span>
+        </div>
+        <div id="urlFallback"></div>
+      </div>
+
+      <!-- 汇总预览 -->
+      <h3>已导入的视频(<span id="videoCount">0</span>)</h3>
+      <div id="videoPreview"><p class="hint" style="margin:6px 0">暂无数据,请先用上面的任意方式导入。</p></div>
+      <div class="btnrow">
+        <button class="btn secondary small" id="clearVideos">清空列表</button>
+      </div>
+    </section>
+
+    <!-- ===================== 我的账号 ===================== -->
+    <section class="card">
+      <h2>② 我的账号定位(用于生成贴合你账号的选题)</h2>
+      <p class="hint">一句话描述你的账号领域和目标观众,例如:「面向零基础上班族的 AI 工具实操频道」。留空则按对标频道同领域生成。</p>
+      <input type="text" id="nicheBox" placeholder="例:面向零基础上班族的 AI 工具实操频道">
+      <div class="btnrow">
+        <button class="btn" id="analyzeBtn">🌸 开始分析并生成选题</button>
+        <span class="hint" id="analyzeMsg" style="margin:0"></span>
+      </div>
+    </section>
+
+    <!-- ===================== 结果 ===================== -->
+    <div id="results">
+      <section class="card">
+        <h2>③ 频道分析报告</h2>
+
+        <h3>内容定位</h3>
+        <div id="positioning"></div>
+
+        <h3>数据概览</h3>
+        <div class="statgrid" id="statGrid"></div>
+
+        <h3>🔥 爆款视频(显著高于频道中位数)</h3>
+        <div id="hotVideos"></div>
+
+        <h3>高流量关键词</h3>
+        <p class="hint" style="margin-bottom:6px">按「出现次数 × 平均播放量」加权;括号内为覆盖视频数与平均播放量。</p>
+        <div id="keywords"></div>
+
+        <h3>标题公式分析</h3>
+        <p class="hint" style="margin-bottom:6px">「流量加成」= 该类标题的平均播放量 ÷ 全频道平均播放量。大于 1.2× 说明这个公式在该频道明显更能带量。</p>
+        <div id="titlePatterns"></div>
+        <div id="titleLength" class="hint"></div>
+
+        <h3>缩略图套路</h3>
+        <div id="thumbs"></div>
+
+        <h3>推断的视频结构</h3>
+        <div id="structures"></div>
+
+        <h3>观众需求画像</h3>
+        <div id="audience"></div>
+      </section>
+
+      <section class="card">
+        <h2>④ 为我的账号生成的原创选题</h2>
+        <p class="hint">基于对标频道验证过的高流量关键词 × 最有效的标题公式,替换为你的账号视角。每条都标注了参考依据,方便二次加工。</p>
+        <div id="ideas"></div>
+        <div class="btnrow">
+          <button class="btn secondary small" id="regenIdeas">🎲 换一批</button>
+          <button class="btn small" id="copyReport">复制完整报告 (Markdown)</button>
+          <button class="btn small" id="downloadReport">下载报告 .md</button>
+          <span class="hint" id="exportMsg" style="margin:0"></span>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Creator Research 模块 · <a href="../index.html">返回樱花语音主页</a> · 所有分析在浏览器本地完成,不上传任何数据
+    </footer>
+  </div>
+
+  <script>
+  "use strict";
+  /* ================================================================
+   * CORE:纯逻辑函数(解析 / 分析 / 选题生成),不依赖 DOM
+   * ================================================================ */
+
+  // ---------- 播放量解析:支持 1.2万 / 3亿 / 3.4K / 1.2M / 1,234 / 12万次观看 ----------
+  function parseViews(raw) {
+    if (raw == null) return null;
+    var s = String(raw).replace(/[,，\s]/g, "")
+      .replace(/次?(观看|播放|观看次数)[:：]?/g, "")
+      .replace(/views?|view/ig, "");
+    var m = s.match(/(\d+(?:\.\d+)?)(亿|万|w|k|m|b)?/i);
+    if (!m) return null;
+    var n = parseFloat(m[1]);
+    var unit = (m[2] || "").toLowerCase();
+    var mult = { "亿": 1e8, "万": 1e4, "w": 1e4, "k": 1e3, "m": 1e6, "b": 1e9 }[unit] || 1;
+    var v = Math.round(n * mult);
+    return isFinite(v) && v >= 0 ? v : null;
+  }
+
+  // ---------- 时间解析:绝对日期或相对时间,返回 ISO 日期字符串或 null ----------
+  function parseDate(raw, now) {
+    if (raw == null) return null;
+    now = now || new Date();
+    var s = String(raw).trim()
+      .replace(/^(首播于|首播|直播于|发布于|premiered|streamed|published)\s*/i, "");
+
+    var abs = s.match(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+    if (abs) {
+      var d0 = new Date(+abs[1], +abs[2] - 1, +abs[3]);
+      if (!isNaN(d0)) return isoDate(d0);
+    }
+    var mdY = s.match(/^(\d{1,2})[/](\d{1,2})[/](\d{4})$/);
+    if (mdY) {
+      var d1 = new Date(+mdY[3], +mdY[1] - 1, +mdY[2]);
+      if (!isNaN(d1)) return isoDate(d1);
+    }
+
+    var rel = s.match(/(\d+(?:\.\d+)?)\s*(分钟|小时|天|日|周|星期|个月|月|年|minutes?|mins?|hours?|days?|weeks?|months?|years?)\s*(?:前|ago)/i);
+    if (rel) {
+      var n = parseFloat(rel[1]);
+      var u = rel[2].toLowerCase();
+      var dayMs = 864e5, ms = 0;
+      if (/分钟|min/.test(u)) ms = n * 6e4;
+      else if (/小时|hour/.test(u)) ms = n * 36e5;
+      else if (/天|日|day/.test(u)) ms = n * dayMs;
+      else if (/周|星期|week/.test(u)) ms = n * 7 * dayMs;
+      else if (/个月|月|month/.test(u)) ms = n * 30 * dayMs;
+      else if (/年|year/.test(u)) ms = n * 365 * dayMs;
+      return isoDate(new Date(now.getTime() - ms));
+    }
+    return null;
+  }
+  function isoDate(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // ---------- YouTube 视频 ID 提取 ----------
+  function extractVideoId(url) {
+    if (!url) return null;
+    var m = String(url).match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    return m ? m[1] : null;
+  }
+  function isChannelUrl(url) {
+    return /youtube\.com\/(@[\w.\-]+|channel\/|c\/|user\/)/i.test(String(url || ""));
+  }
+
+  // ---------- 判定一行是否为「元数据行」(播放量/时间,而非标题) ----------
+  var META_LINE = /^[\d.,，\s]*(万|亿|k|m|b)?\s*次?(观看|播放)|views?\b|观看次数|^\s*\d[\d.,]*\s*(万|亿|k|m|b)?\s*[·•|]|(前|ago)\s*$/i;
+  function looksLikeMeta(line) {
+    if (/(次观看|观看次数|views?\b|次播放)/i.test(line)) return true;
+    if (/(分钟|小时|天|日|周|星期|个月|月|年|minutes?|hours?|days?|weeks?|months?|years?)\s*(前|ago)/i.test(line)) return true;
+    // 纯数字 + 单位(如 "32万 · 8个月前" 已被上面命中;"1.2M · 3 days ago" 命中 ago)
+    if (/^[\d.,，\s]+(万|亿|k|m|b)\b/i.test(line) && line.length < 40) return true;
+    return false;
+  }
+  // 噪声行:频道复制时混进来的按钮文字等
+  var NOISE = /^(视频|直播|shorts|播放全部|订阅|已订阅|subscribe[d]?|videos|live|home|主页|社区|community|关于|about|搜索|search|排序依据|sort by|最新|最热门|最早|latest|popular|oldest|加入|join|cc|4k|hd)$/i;
+
+  // ---------- 粘贴文本解析 ----------
+  function parsePastedText(text, now) {
+    var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var videos = [];
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (NOISE.test(line)) continue;
+
+      // 结构化行:Tab 或 | 分隔
+      if (/\t|\s\|\s|｜/.test(line)) {
+        var parts = line.split(/\t+|\s*[|｜]\s*/).map(function (p) { return p.trim(); }).filter(Boolean);
+        if (parts.length >= 2) {
+          var title = parts[0], views = null, date = null;
+          for (var j = 1; j < parts.length; j++) {
+            var d = parseDate(parts[j], now);
+            if (d && date == null) { date = d; continue; }
+            var v = parseViews(parts[j]);
+            if (v != null && views == null) views = v;
+          }
+          if (title && !looksLikeMeta(title)) {
+            videos.push({ title: title, views: views, date: date, url: null });
+            continue;
+          }
+        }
+      }
+
+      // YouTube 页面复制:标题行 + 后续 1~2 行元数据
+      if (looksLikeMeta(line)) {
+        // 元数据行但前面没有标题 → 尝试挂到上一条视频
+        var last = videos[videos.length - 1];
+        if (last) {
+          if (last.views == null) { var v2 = parseViews(line); if (v2 != null) last.views = v2; }
+          if (last.date == null) { var d2 = parseDate(line, now); if (d2) last.date = d2; }
+        }
+        continue;
+      }
+
+      // 普通标题行
+      if (line.length < 2) continue;
+      var video = { title: line, views: null, date: null, url: null };
+      // 向后最多看 2 行元数据
+      var taken = 0;
+      while (taken < 2 && i + 1 < lines.length && looksLikeMeta(lines[i + 1])) {
+        var meta = lines[++i]; taken++;
+        if (video.views == null) { var v3 = parseViews(meta); if (v3 != null) video.views = v3; }
+        if (video.date == null) { var d3 = parseDate(meta, now); if (d3) video.date = d3; }
+      }
+      videos.push(video);
+    }
+    return videos;
+  }
+
+  // ---------- 关键词提取(中文 n-gram + 英文单词) ----------
+  var EN_STOP = new Set(("the a an and or of to in on for with is are was were be been this that these those it its i you your my we our they he she his her not no do does did how what why when who which will would can could should have has had from as at by if than then so just about into over under more most very really new best top".split(" ")));
+  var CJK_STOP = new Set(["我们","你们","他们","我的","你的","他的","她的","这个","那个","什么","怎么","可以","没有","不是","就是","一个","这样","真的","但是","如果","还是","现在","知道","觉得","自己","大家","视频","观看","次观","一定","这些","那些","不要","为什","什么样","起来","出来","到底","居然","竟然","原来","终于","所有","第一","一次","第二","东西","时候","一下","不能","应该","已经","因为","所以","以及","还有","以后","之前","之后","其实","这里","那里","最后","开始","只做","做了","做对"]);
+
+  function extractTermsFromTitle(title) {
+    var terms = new Set();
+    // 英文/数字词
+    var latin = title.match(/[A-Za-z][A-Za-z0-9'&.+#-]{1,}/g) || [];
+    latin.forEach(function (w) {
+      var lw = w.toLowerCase();
+      if (lw.length >= 2 && !EN_STOP.has(lw)) terms.add(lw);
+    });
+    // 中日韩 n-gram(2~4 字)
+    var runs = title.match(/[一-鿿぀-ヿ]{2,}/g) || [];
+    runs.forEach(function (run) {
+      for (var len = 2; len <= 4; len++) {
+        for (var i = 0; i + len <= run.length; i++) {
+          var g = run.substr(i, len);
+          if (!CJK_STOP.has(g)) terms.add(g);
+        }
+      }
+    });
+    return terms;
+  }
+
+  function extractKeywords(videos, topN) {
+    topN = topN || 12;
+    var map = Object.create(null); // term -> {df, viewsSum, viewsCnt}
+    videos.forEach(function (v) {
+      extractTermsFromTitle(v.title).forEach(function (t) {
+        var e = map[t] || (map[t] = { term: t, df: 0, viewsSum: 0, viewsCnt: 0 });
+        e.df++;
+        if (v.views != null) { e.viewsSum += v.views; e.viewsCnt++; }
+      });
+    });
+    var terms = Object.keys(map).map(function (k) { return map[k]; })
+      .filter(function (e) { return e.df >= 2; });
+
+    // 去掉与更长词条出现次数相同的短子串(如「剪辑」vs「剪辑技巧」)
+    terms.sort(function (a, b) { return b.term.length - a.term.length; });
+    var kept = [];
+    terms.forEach(function (e) {
+      var redundant = kept.some(function (k) {
+        return k.term.indexOf(e.term) !== -1 && k.df >= e.df;
+      });
+      if (!redundant) kept.push(e);
+    });
+
+    kept.forEach(function (e) {
+      e.avgViews = e.viewsCnt ? Math.round(e.viewsSum / e.viewsCnt) : null;
+      e.score = e.df * Math.log(2 + (e.avgViews || 1));
+    });
+    kept.sort(function (a, b) { return b.score - a.score; });
+    return kept.slice(0, topN);
+  }
+
+  // ---------- 标题公式检测 ----------
+  var TITLE_PATTERNS = [
+    { id: "number",   name: "数字/清单型", re: /\d+\s*(个|种|招|条|步|款|大|件|分钟|天)|top\s*\d+|[一二三四五六七八九十]+(个|种|招|大)/i,
+      tip: "用具体数字承诺信息量,降低点击决策成本",
+      structure: "悬念开场 → 逐条展开(次重要在前、最重磅垫后)→ 快速回顾清单 → 引导评论补充" },
+    { id: "question", name: "疑问/悬念提问型", re: /[?？]|为什么|凭什么|怎么办|如何才|难道|到底|吗$|\bwhy\b|\bhow come\b/i,
+      tip: "抛出观众心里正在问的问题,制造信息缺口",
+      structure: "复述问题共情 → 给出反直觉结论 → 分层论证 → 回收问题给出行动建议" },
+    { id: "tutorial", name: "教程/干货型", re: /教程|教你|教学|攻略|指南|入门|保姆级|从零|手把手|一次讲透|详解|实操|how\s+to|guide|tutorial/i,
+      tip: "承诺可复制的方法,吸引搜索型流量,长尾稳定",
+      structure: "痛点冷开场 → 成果预览(先看结果)→ 分步演示 → 常见错误提醒 → 总结+行动号召" },
+    { id: "compare",  name: "对比/评测型", re: /\bvs\.?\b|对比|比较|哪个更|区别|评测|测评|实测|横评/i,
+      tip: "替观众做选择题,决策类需求转化率高",
+      structure: "争议问题开场 → 明确对比维度 → 逐项交锋 → 分场景给结论 → 引导站队评论" },
+    { id: "suspense", name: "惊讶/反转型", re: /震惊|竟然|没想到|居然|万万没|千万别|后悔|真相|揭秘|内幕|翻车|结果|下场|insane|shocking|you won'?t believe|secret/i,
+      tip: "情绪钩子强,点击率高,但需正片兑现承诺避免掉粉",
+      structure: "强钩子(展示反转片段)→ 铺垫背景 → 冲突升级 → 揭示反转 → 复盘启示" },
+    { id: "challenge",name: "挑战/亲测型", re: /挑战|亲测|我试|试了|坚持|连续\s*\d+|(\d+)\s*天(后|内)?|i tried|challenge|24\s*hours/i,
+      tip: "以第一人称实验背书,真实感强,易建立人设",
+      structure: "立目标定规则 → 过程记录(高潮低谷交替)→ 结果揭晓 → 数据/感受复盘" },
+    { id: "ranking",  name: "盘点/推荐型", re: /盘点|排行|排名|最佳|最好用|必看|必买|必备|合集|推荐|best\b|ranked/i,
+      tip: "一条视频覆盖多个搜索词,收藏率高",
+      structure: "标准声明 → 倒序盘点保留悬念 → 每项「亮点+槽点」→ 第一名详解 → 让观众投票" },
+    { id: "bracket",  name: "括号/分隔符修饰", re: /[【\[（(].+[】\])）]|｜|(\S\s\|\s\S)/,
+      tip: "用【】或 | 突出系列名、受众或亮点标签,提升识别度",
+      structure: "(修饰手法,可叠加在任意结构上)" },
+    { id: "personal", name: "第一人称故事型", re: /我的|我是|我在|我用|我把|亲身|经历|故事|自述|my\s|\bi\s/i,
+      tip: "以个人叙事建立信任与陪伴感,粉丝粘性高",
+      structure: "钩子(结局一瞥)→ 起因 → 转折与细节 → 结果 → 观众能带走什么" }
+  ];
+
+  function detectPatterns(videos) {
+    var withViews = videos.filter(function (v) { return v.views != null; });
+    var overallAvg = withViews.length
+      ? withViews.reduce(function (s, v) { return s + v.views; }, 0) / withViews.length : null;
+
+    return TITLE_PATTERNS.map(function (p) {
+      var hit = videos.filter(function (v) { return p.re.test(v.title); });
+      var hitViews = hit.filter(function (v) { return v.views != null; });
+      var avg = hitViews.length
+        ? hitViews.reduce(function (s, v) { return s + v.views; }, 0) / hitViews.length : null;
+      return {
+        id: p.id, name: p.name, tip: p.tip, structure: p.structure,
+        count: hit.length,
+        ratio: videos.length ? hit.length / videos.length : 0,
+        avgViews: avg == null ? null : Math.round(avg),
+        lift: (avg != null && overallAvg) ? avg / overallAvg : null,
+        examples: hit.slice().sort(function (a, b) { return (b.views || 0) - (a.views || 0); })
+          .slice(0, 2).map(function (v) { return v.title; })
+      };
+    }).filter(function (p) { return p.count > 0; })
+      .sort(function (a, b) { return (b.lift || 0) - (a.lift || 0) || b.count - a.count; });
+  }
+
+  // ---------- 统计工具 ----------
+  function median(nums) {
+    if (!nums.length) return null;
+    var s = nums.slice().sort(function (a, b) { return a - b; });
+    var mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+  }
+  function fmtViews(n) {
+    if (n == null) return "—";
+    if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "亿";
+    if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, "") + "万";
+    return String(n);
+  }
+  function daysSince(iso, now) {
+    now = now || new Date();
+    var d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return null;
+    return Math.max(1, Math.round((now - d) / 864e5));
+  }
+
+  // ---------- 主分析 ----------
+  function analyze(videos, now) {
+    now = now || new Date();
+    var withViews = videos.filter(function (v) { return v.views != null; });
+    var withDates = videos.filter(function (v) { return v.date; });
+    var viewsArr = withViews.map(function (v) { return v.views; });
+
+    var med = median(viewsArr);
+    var avg = viewsArr.length ? Math.round(viewsArr.reduce(function (s, n) { return s + n; }, 0) / viewsArr.length) : null;
+
+    // 爆款:播放量 ≥ 2×中位数(至少 4 条有播放量数据才判定)
+    var hot = [];
+    if (withViews.length >= 4 && med > 0) {
+      hot = withViews.filter(function (v) { return v.views >= med * 2; })
+        .sort(function (a, b) { return b.views - a.views; });
+    }
+
+    // 播放速度(views / 上线天数)
+    videos.forEach(function (v) {
+      v.vpd = (v.views != null && v.date) ? Math.round(v.views / daysSince(v.date, now)) : null;
+    });
+    var vpdArr = videos.filter(function (v) { return v.vpd != null; }).map(function (v) { return v.vpd; });
+    var vpdMed = median(vpdArr);
+    var risers = (vpdMed && vpdArr.length >= 4)
+      ? videos.filter(function (v) {
+          return v.vpd != null && v.vpd >= vpdMed * 2 && daysSince(v.date, now) <= 90;
+        }).sort(function (a, b) { return b.vpd - a.vpd; }).slice(0, 5)
+      : [];
+
+    // 更新频率
+    var cadence = null;
+    if (withDates.length >= 3) {
+      var ds = withDates.map(function (v) { return new Date(v.date + "T00:00:00").getTime(); })
+        .sort(function (a, b) { return a - b; });
+      var span = (ds[ds.length - 1] - ds[0]) / 864e5;
+      if (span > 0) cadence = +(span / (ds.length - 1)).toFixed(1); // 平均几天一更
+    }
+
+    var keywords = extractKeywords(videos);
+    var patterns = detectPatterns(videos);
+
+    // 标题长度
+    var lens = videos.map(function (v) { return v.title.length; });
+    var lenAvg = Math.round(lens.reduce(function (s, n) { return s + n; }, 0) / lens.length);
+    var hotLens = hot.map(function (v) { return v.title.length; });
+    var lenHotAvg = hotLens.length ? Math.round(hotLens.reduce(function (s, n) { return s + n; }, 0) / hotLens.length) : null;
+
+    // 观众需求画像:由公式命中加权
+    var NEED_MAP = {
+      tutorial: "学习提升:想获得可复制的方法和技能",
+      question: "解惑求知:带着具体疑问来找答案",
+      compare:  "决策参考:买前/选前需要对比结论",
+      ranking:  "决策参考:买前/选前需要对比结论",
+      suspense: "娱乐猎奇:追求新鲜感、反转和谈资",
+      challenge:"娱乐猎奇:追求新鲜感、反转和谈资",
+      personal: "情感陪伴:关注创作者本人,寻找共鸣",
+      number:   "高效获取信息:时间有限,偏好结构化干货",
+      bracket:  null
+    };
+    var needAgg = Object.create(null);
+    patterns.forEach(function (p) {
+      var need = NEED_MAP[p.id];
+      if (!need) return;
+      var w = p.count * (p.lift || 1);
+      needAgg[need] = (needAgg[need] || 0) + w;
+    });
+    var needTotal = Object.keys(needAgg).reduce(function (s, k) { return s + needAgg[k]; }, 0);
+    var audience = Object.keys(needAgg).map(function (k) {
+      return { need: k, share: needTotal ? needAgg[k] / needTotal : 0 };
+    }).sort(function (a, b) { return b.share - a.share; });
+
+    return {
+      total: videos.length,
+      withViewsCount: withViews.length,
+      avgViews: avg, medianViews: med,
+      maxViews: viewsArr.length ? Math.max.apply(null, viewsArr) : null,
+      cadenceDays: cadence,
+      hot: hot, risers: risers,
+      keywords: keywords, patterns: patterns,
+      titleLenAvg: lenAvg, titleLenHotAvg: lenHotAvg,
+      audience: audience,
+      videos: videos
+    };
+  }
+
+  // ---------- 选题生成 ----------
+  var IDEA_TEMPLATES = {
+    number: [
+      { t: "{n}个{kw}的实用技巧,第{n2}个最容易被忽略", a: "把对标频道验证过的「{kw}」话题拆成可执行清单,用你的案例重讲" },
+      { t: "{niche}必备:{n}个和「{kw}」有关的免费资源合集", a: "清单+资源型内容收藏率高,适合冷启动涨订阅" }
+    ],
+    question: [
+      { t: "为什么{kw}突然火了?普通人现在入场还来得及吗", a: "蹭对标频道的热门话题,但用你的账号视角给出独立判断" },
+      { t: "{kw}真的有用吗?我花一周替你验证了", a: "疑问标题+亲测背书,兼顾点击率和信任感" }
+    ],
+    tutorial: [
+      { t: "保姆级教程:从零开始搞定{kw}(附常见坑)", a: "对标频道教程类流量稳定,你可以做更细分/更新版本抢长尾搜索" },
+      { t: "{kw}从入门到能用:手把手做出{niche}的第一个成果", a: "把通用教程落到你领域的具体产出,差异化明显" }
+    ],
+    compare: [
+      { t: "{kw} vs {kw2}:实测对比,90%的人选错了", a: "对标频道对比类内容带量,选你领域观众纠结最多的两个选项" }
+    ],
+    suspense: [
+      { t: "关于{kw},没人告诉你的3个真相", a: "反转型标题+可验证的信息差,记得正片兑现承诺" },
+      { t: "我把{kw}研究了30天,结果和想象完全不同", a: "悬念+第一人称实验,天然带故事结构" }
+    ],
+    challenge: [
+      { t: "我挑战连续7天死磕{kw},结果出乎意料", a: "低成本自我实验,过程素材好拍,完播率高" }
+    ],
+    ranking: [
+      { t: "{n}个{kw}相关工具/方法排名:最后一个强到离谱", a: "盘点型覆盖多个搜索词,倒序揭晓保悬念" }
+    ],
+    personal: [
+      { t: "我用{kw}的一年:走过的弯路和真实收获", a: "个人叙事建立信任,适合穿插在干货内容之间养粉" }
+    ],
+    bracket: [
+      { t: "【{niche}实战】{kw}完全上手指南|新手友好", a: "用【】和|做系列化标签,方便观众识别追更" }
+    ]
+  };
+
+  // 定位太长时,提取短标签用于标题(完整定位仍用于「切入角度」说明)
+  function shortNiche(niche) {
+    var s = (niche || "").trim();
+    if (!s) return "你的领域";
+    if (s.length <= 12) return s.replace(/(频道|账号|栏目)$/, "") || s;
+    var m = s.match(/的\s*([^的]{2,14})$/); // 「面向…的 AI 工具实操频道」→「AI 工具实操」
+    var t = (m ? m[1] : s.slice(-12)).replace(/(频道|账号|栏目)$/, "").trim();
+    return t.length >= 2 ? t : "我的领域";
+  }
+
+  function generateIdeas(analysis, niche, seed) {
+    var nicheFull = (niche || "").trim() || "你的领域";
+    var nicheTitle = shortNiche(niche);
+    var rnd = mulberry32(seed == null ? Date.now() : seed);
+
+    var kws = analysis.keywords.map(function (k) { return k.term; });
+    if (!kws.length) kws = ["这个话题"];
+    var pats = analysis.patterns.filter(function (p) { return IDEA_TEMPLATES[p.id]; });
+    if (!pats.length) pats = [{ id: "tutorial", name: "教程/干货型", lift: 1, structure: TITLE_PATTERNS[2].structure, examples: [] }];
+
+    var ideas = [], used = new Set();
+    var slots = [];
+    // 按公式效果加权分配名额:效果最好的公式多出几条
+    pats.slice(0, 5).forEach(function (p, i) {
+      var quota = i === 0 ? 3 : i === 1 ? 3 : 2;
+      for (var q = 0; q < quota; q++) slots.push(p);
+    });
+
+    // 关键词轮转:避免同一个词被反复抽中
+    var kwPool = [];
+    function nextKw(exclude) {
+      if (!kwPool.length) {
+        kwPool = kws.slice(0, 8);
+        for (var i = kwPool.length - 1; i > 0; i--) {
+          var j = Math.floor(rnd() * (i + 1)), tmp = kwPool[i];
+          kwPool[i] = kwPool[j]; kwPool[j] = tmp;
+        }
+      }
+      var idx = kwPool.findIndex(function (k) { return k !== exclude; });
+      if (idx === -1) return kwPool.shift();
+      return kwPool.splice(idx, 1)[0];
+    }
+
+    var tplUse = new Map(); // 每个模板最多用 2 次,避免近重复选题
+    slots.forEach(function (p) {
+      var tpls = IDEA_TEMPLATES[p.id].filter(function (t) { return (tplUse.get(t) || 0) < 2; });
+      if (!tpls.length) return;
+      var tpl = tpls[Math.floor(rnd() * tpls.length)];
+      tplUse.set(tpl, (tplUse.get(tpl) || 0) + 1);
+
+      var kw = nextKw(null);
+      var kw2 = kws.filter(function (k) { return k !== kw; })[Math.floor(rnd() * Math.max(1, Math.min(kws.length - 1, 5)))] || "老方法";
+      var n = [3, 5, 7, 10][Math.floor(rnd() * 4)];
+      var title = tpl.t.replace(/\{kw\}/g, kw).replace(/\{kw2\}/g, kw2)
+        .replace(/\{n\}/g, n).replace(/\{n2\}/g, Math.max(2, n - 1)).replace(/\{niche\}/g, nicheTitle);
+      if (used.has(title)) return;
+      used.add(title);
+
+      var ref = p.examples && p.examples.length
+        ? "对标爆款「" + p.examples[0] + "」(" + p.name + (p.lift ? ",流量加成 " + p.lift.toFixed(1) + "×" : "") + ")"
+        : p.name + " 公式";
+      ideas.push({
+        title: title,
+        angle: tpl.a.replace(/\{kw\}/g, kw).replace(/\{niche\}/g, nicheFull),
+        structure: p.structure,
+        ref: ref
+      });
+    });
+    return ideas.slice(0, 10);
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- Markdown 报告 ----------
+  function buildReport(analysis, ideas, niche) {
+    var L = [];
+    L.push("# YouTube 对标频道分析报告");
+    L.push("");
+    L.push("- 生成时间:" + new Date().toLocaleString());
+    L.push("- 样本视频数:" + analysis.total + "(含播放量数据 " + analysis.withViewsCount + " 条)");
+    if (niche) L.push("- 我的账号定位:" + niche);
+    L.push("");
+    L.push("## 数据概览");
+    L.push("- 平均播放量:" + fmtViews(analysis.avgViews) + " | 中位数:" + fmtViews(analysis.medianViews) + " | 最高:" + fmtViews(analysis.maxViews));
+    if (analysis.cadenceDays) L.push("- 更新频率:平均每 " + analysis.cadenceDays + " 天更新一条");
+    L.push("");
+    if (analysis.hot.length) {
+      L.push("## 爆款视频(≥ 2× 中位数)");
+      analysis.hot.forEach(function (v) {
+        L.push("- " + fmtViews(v.views) + " · " + v.title + (v.date ? "(" + v.date + ")" : ""));
+      });
+      L.push("");
+    }
+    if (analysis.keywords.length) {
+      L.push("## 高流量关键词");
+      analysis.keywords.forEach(function (k) {
+        L.push("- " + k.term + "(出现 " + k.df + " 次" + (k.avgViews != null ? ",平均播放 " + fmtViews(k.avgViews) : "") + ")");
+      });
+      L.push("");
+    }
+    if (analysis.patterns.length) {
+      L.push("## 标题公式");
+      analysis.patterns.forEach(function (p) {
+        L.push("- **" + p.name + "**:" + p.count + " 条(占 " + Math.round(p.ratio * 100) + "%)" +
+          (p.lift ? ",流量加成 " + p.lift.toFixed(2) + "×" : "") + " —— " + p.tip);
+      });
+      L.push("");
+    }
+    if (analysis.audience.length) {
+      L.push("## 观众需求画像");
+      analysis.audience.forEach(function (a) {
+        L.push("- " + a.need + "(权重 " + Math.round(a.share * 100) + "%)");
+      });
+      L.push("");
+    }
+    L.push("## 原创选题(" + ideas.length + " 条)");
+    ideas.forEach(function (idea, i) {
+      L.push((i + 1) + ". **" + idea.title + "**");
+      L.push("   - 切入角度:" + idea.angle);
+      L.push("   - 推荐结构:" + idea.structure);
+      L.push("   - 参考依据:" + idea.ref);
+    });
+    return L.join("\n");
+  }
+
+  /* ================================================================
+   * UI:DOM 交互
+   * ================================================================ */
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { videos: [], analysis: null, ideas: [], ideaSeed: 1 };
+
+  // ---- tabs ----
+  document.querySelectorAll(".tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.remove("active"); });
+      document.querySelectorAll(".tabpane").forEach(function (p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      $("pane-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // ---- 视频列表状态 ----
+  function addVideos(list, sourceMsgEl, sourceName) {
+    var seen = new Set(state.videos.map(function (v) { return v.title; }));
+    var added = 0;
+    list.forEach(function (v) {
+      if (!v.title || seen.has(v.title)) return;
+      seen.add(v.title);
+      state.videos.push(v);
+      added++;
+    });
+    renderPreview();
+    saveLocal();
+    if (sourceMsgEl) {
+      sourceMsgEl.textContent = added
+        ? "✅ 从" + sourceName + "导入 " + added + " 条(重复标题已跳过)"
+        : "⚠️ 没有识别到新视频,请检查格式";
+    }
+  }
+
+  function renderPreview() {
+    $("videoCount").textContent = state.videos.length;
+    var box = $("videoPreview");
+    if (!state.videos.length) {
+      box.innerHTML = '<p class="hint" style="margin:6px 0">暂无数据,请先用上面的任意方式导入。</p>';
+      return;
+    }
+    box.innerHTML = state.videos.map(function (v, i) {
+      return '<div class="preview-item"><span>' + esc(v.title) + '</span>' +
+        '<span class="meta">' + fmtViews(v.views) + (v.date ? " · " + v.date : "") +
+        ' <button class="rowdel" data-i="' + i + '" title="删除">✕</button></span></div>';
+    }).join("");
+    box.querySelectorAll(".rowdel").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.videos.splice(+b.dataset.i, 1);
+        renderPreview(); saveLocal();
+      });
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---- 粘贴解析 ----
+  $("parsePaste").addEventListener("click", function () {
+    var parsed = parsePastedText($("pasteBox").value);
+    addVideos(parsed, $("parseMsg"), "文本");
+  });
+
+  var SAMPLE = [
+    "新手常犯的5个剪辑错误,第3个最致命 | 32万 | 8个月前",
+    "为什么你的视频没人看?YouTube算法逻辑一次讲透 | 51万 | 6个月前",
+    "保姆级教程:从零开始做出电影感Vlog | 12万 | 5个月前",
+    "剪映 vs Premiere:普通人到底该学哪个?实测对比 | 27万 | 5个月前",
+    "我连续30天日更视频,频道发生了惊人变化 | 45万 | 4个月前",
+    "盘点7个免费但强到离谱的剪辑素材网站 | 19万 | 4个月前",
+    "千万别再这样起标题!3个让点击率翻倍的改法 | 38万 | 3个月前",
+    "【剪辑实战】10分钟学会电影感调色|新手友好 | 8.5万 | 3个月前",
+    "我的频道从0到10万订阅,只做对了这4件事 | 62万 | 2个月前",
+    "AI剪辑工具真的能替代人吗?我试了一周 | 15万 | 6周前",
+    "如何找到爆款选题?我的3层选题库方法论 | 22万 | 1个月前",
+    "视频开头3秒决定生死:5种高留存开场公式 | 29万 | 2周前"
+  ].join("\n");
+  $("fillSample").addEventListener("click", function () { $("pasteBox").value = SAMPLE; });
+
+  // ---- 手动录入 ----
+  function addManualRow(pre) {
+    pre = pre || {};
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><input type="text" class="m-title" placeholder="视频标题" value="' + esc(pre.title || "") + '"></td>' +
+      '<td><input type="text" class="m-views" placeholder="如 1.2万 / 34K" value="' + esc(pre.views || "") + '"></td>' +
+      '<td><input type="date" class="m-date" value="' + esc(pre.date || "") + '"></td>' +
+      '<td><button class="rowdel" title="删除行">✕</button></td>';
+    tr.querySelector(".rowdel").addEventListener("click", function () { tr.remove(); });
+    $("manualTable").querySelector("tbody").appendChild(tr);
+  }
+  $("addRow").addEventListener("click", function () { addManualRow(); });
+  for (var r = 0; r < 3; r++) addManualRow();
+
+  $("importManual").addEventListener("click", function () {
+    var rows = [];
+    $("manualTable").querySelectorAll("tbody tr").forEach(function (tr) {
+      var title = tr.querySelector(".m-title").value.trim();
+      if (!title) return;
+      rows.push({
+        title: title,
+        views: parseViews(tr.querySelector(".m-views").value),
+        date: tr.querySelector(".m-date").value || null,
+        url: tr.dataset.url || null
+      });
+    });
+    addVideos(rows, $("parseMsg"), "手动录入");
+    document.querySelector('.tabs button[data-tab="paste"]').click();
+  });
+
+  // ---- URL 抓取(可选,失败回退) ----
+  $("fetchUrls").addEventListener("click", async function () {
+    var lines = $("urlBox").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var msg = $("urlMsg"), fb = $("urlFallback");
+    fb.innerHTML = "";
+    if (!lines.length) { msg.textContent = "请先粘贴至少一个视频链接"; return; }
+
+    var channelUrls = lines.filter(isChannelUrl);
+    var videoUrls = lines.filter(function (l) { return extractVideoId(l); });
+    var unknown = lines.filter(function (l) { return !isChannelUrl(l) && !extractVideoId(l); });
+
+    if (channelUrls.length) {
+      fb.innerHTML += '<div class="notice warn">检测到 ' + channelUrls.length +
+        ' 个<b>频道链接</b>,第一版不做频道爬取。请打开频道的「视频」页 → 滚动加载 → 全选复制页面文字 → 回到「📋 粘贴」页导入,同样可以完成分析。</div>';
+    }
+    if (unknown.length) {
+      fb.innerHTML += '<div class="notice warn">有 ' + unknown.length + ' 行无法识别为 YouTube 视频链接,已跳过。</div>';
+    }
+    if (!videoUrls.length) { msg.textContent = ""; return; }
+
+    msg.textContent = "抓取中…(" + videoUrls.length + " 个链接)";
+    this.disabled = true;
+    var ok = 0, fail = 0, fetched = [];
+    for (var i = 0; i < videoUrls.length; i++) {
+      var url = videoUrls[i];
+      var vid = extractVideoId(url);
+      try {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+        var res = await fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid), { signal: ctrl.signal });
+        clearTimeout(timer);
+        var data = await res.json();
+        if (data && data.title) {
+          fetched.push({ title: data.title, views: null, date: null, url: "https://www.youtube.com/watch?v=" + vid, videoId: vid });
+          ok++;
+        } else { throw new Error("no title"); }
+      } catch (e) {
+        fail++;
+        fetched.push(null);
+        // 记录失败链接供回退提示
+        fb.dataset.lastFail = url;
+      }
+      msg.textContent = "抓取中… " + (i + 1) + "/" + videoUrls.length;
+    }
+    this.disabled = false;
+
+    var got = fetched.filter(Boolean);
+    if (got.length) {
+      addVideos(got, null, "URL");
+      // 同时在手动表格里生成待补行,方便补播放量/日期
+      got.forEach(function (v) {
+        // 不重复往手动表里塞已存在的
+      });
+      msg.textContent = "✅ 成功抓取 " + ok + " 条标题" + (fail ? ",失败 " + fail + " 条" : "") + "。播放量/日期可在「✏️ 手动录入」或直接分析。";
+      fb.innerHTML += '<div class="notice ok">已把 ' + ok + ' 条视频加入分析列表(仅含标题和缩略图;oEmbed 接口不提供播放量和日期,建议手动补充后再分析,结果更准)。</div>';
+    }
+    if (fail && !got.length) {
+      msg.textContent = "";
+      fb.innerHTML += '<div class="notice warn"><b>在线抓取失败</b>(可能是网络限制或接口不可用)。已为你回退到手动方式:<br>' +
+        '1)打开视频页复制标题,到「✏️ 手动录入」逐条填写;<br>' +
+        '2)或在频道「视频」页全选复制文字,到「📋 粘贴」页一键解析。</div>';
+    }
+  });
+
+  // ---- 清空 ----
+  $("clearVideos").addEventListener("click", function () {
+    if (!state.videos.length || confirm("确定清空已导入的 " + state.videos.length + " 条视频吗?")) {
+      state.videos = [];
+      renderPreview(); saveLocal();
+      $("results").style.display = "none";
+    }
+  });
+
+  // ---- 本地持久化 ----
+  function saveLocal() {
+    try {
+      localStorage.setItem("cr.videos", JSON.stringify(state.videos));
+      localStorage.setItem("cr.niche", $("nicheBox").value);
+    } catch (e) { /* 隐私模式下忽略 */ }
+  }
+  (function restore() {
+    try {
+      var v = JSON.parse(localStorage.getItem("cr.videos") || "[]");
+      if (Array.isArray(v) && v.length) { state.videos = v; renderPreview(); }
+      $("nicheBox").value = localStorage.getItem("cr.niche") || "";
+    } catch (e) { /* ignore */ }
+  })();
+
+  // ---- 分析 ----
+  $("analyzeBtn").addEventListener("click", function () {
+    if (!state.videos.length) {
+      $("analyzeMsg").textContent = "⚠️ 请先导入至少 1 条视频(建议 8 条以上,分析更可靠)";
+      return;
+    }
+    $("analyzeMsg").textContent = state.videos.length < 8 ? "样本较少(<8 条),结论仅供参考" : "";
+    saveLocal();
+    state.analysis = analyze(state.videos);
+    state.ideaSeed = Date.now();
+    state.ideas = generateIdeas(state.analysis, $("nicheBox").value, state.ideaSeed);
+    renderResults();
+    $("results").style.display = "block";
+    $("results").scrollIntoView({ behavior: "smooth" });
+  });
+
+  $("regenIdeas").addEventListener("click", function () {
+    if (!state.analysis) return;
+    state.ideaSeed += 1;
+    state.ideas = generateIdeas(state.analysis, $("nicheBox").value, state.ideaSeed);
+    renderIdeas();
+  });
+
+  function renderResults() {
+    var a = state.analysis;
+
+    // 定位
+    var posKws = a.keywords.slice(0, 5).map(function (k) { return "「" + k.term + "」"; }).join("、");
+    var topPat = a.patterns[0];
+    var posHtml = "<p class='hint' style='font-size:14.5px;color:var(--ink)'>";
+    posHtml += "该频道围绕 " + (posKws || "(样本过少,未能提取稳定关键词)") + " 持续产出内容";
+    if (topPat) posHtml += ",最依赖的内容形态是<b>" + topPat.name + "</b>";
+    if (a.cadenceDays) posHtml += ",平均每 <b>" + a.cadenceDays + "</b> 天更新一条";
+    posHtml += "。";
+    if (a.audience[0]) posHtml += "核心观众动机:<b>" + a.audience[0].need.split(":")[0] + "</b>。";
+    posHtml += "</p>";
+    $("positioning").innerHTML = posHtml;
+
+    // 概览
+    var stats = [
+      ["样本视频", a.total + " 条"],
+      ["平均播放", fmtViews(a.avgViews)],
+      ["播放中位数", fmtViews(a.medianViews)],
+      ["最高播放", fmtViews(a.maxViews)],
+      ["更新频率", a.cadenceDays ? "每 " + a.cadenceDays + " 天" : "—"],
+      ["爆款数量", a.hot.length + " 条"]
+    ];
+    $("statGrid").innerHTML = stats.map(function (s) {
+      return '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + "</div></div>";
+    }).join("");
+
+    // 爆款
+    if (a.hot.length) {
+      $("hotVideos").innerHTML = '<ul class="hotlist">' + a.hot.map(function (v) {
+        return "<li><span class='views'>" + fmtViews(v.views) + "</span><span>" + esc(v.title) +
+          (v.vpd ? " <span class='vpd'>(日均 " + fmtViews(v.vpd) + ")</span>" : "") + "</span></li>";
+      }).join("") + "</ul>" +
+      (a.risers.length ? "<p class='hint' style='margin-top:10px'>🚀 近 90 天播放速度突出:" +
+        a.risers.map(function (v) { return "「" + esc(v.title) + "」"; }).join("、") + "</p>" : "");
+    } else {
+      $("hotVideos").innerHTML = "<p class='hint'>播放量数据不足 4 条,无法判定爆款。补充播放量后重新分析。</p>";
+    }
+
+    // 关键词
+    $("keywords").innerHTML = a.keywords.length
+      ? a.keywords.map(function (k) {
+          return '<span class="tag">' + esc(k.term) + ' <span class="n">×' + k.df +
+            (k.avgViews != null ? " · 均 " + fmtViews(k.avgViews) : "") + "</span></span>";
+        }).join("")
+      : "<p class='hint'>样本过少,未提取到重复出现的关键词。</p>";
+
+    // 标题公式
+    var maxCount = Math.max.apply(null, a.patterns.map(function (p) { return p.count; }).concat([1]));
+    $("titlePatterns").innerHTML = a.patterns.map(function (p) {
+      var liftHtml = p.lift == null ? ""
+        : "<span class='" + (p.lift >= 1.2 ? "lift-up" : "lift-down") + "'>" + p.lift.toFixed(1) + "×</span>";
+      return '<div class="bar-row"><span class="lbl">' + p.name + "</span>" +
+        '<span class="bar-track"><span class="bar-fill" style="width:' + Math.round(p.count / maxCount * 100) + '%"></span></span>' +
+        '<span class="val">' + p.count + " 条(" + Math.round(p.ratio * 100) + "%) " + liftHtml + "</span></div>" +
+        '<details><summary>示例与用法 · ' + esc(p.name) + "</summary><ul class='plain'>" +
+        "<li>套路:" + esc(p.tip) + "</li>" +
+        (p.examples.length ? "<li>示例:" + p.examples.map(esc).join(" / ") + "</li>" : "") +
+        "</ul></details>";
+    }).join("");
+    $("titleLength").innerHTML = "标题平均 <b>" + a.titleLenAvg + "</b> 字" +
+      (a.titleLenHotAvg ? ";爆款标题平均 <b>" + a.titleLenHotAvg + "</b> 字" : "") + "。";
+
+    // 缩略图
+    var withThumbs = a.videos.filter(function (v) { return v.videoId || extractVideoId(v.url); });
+    var thumbTips = [];
+    if (a.patterns.some(function (p) { return p.id === "suspense" || p.id === "challenge"; }))
+      thumbTips.push("情绪脸特写(惊讶/皱眉)+ 大字标签,强化反转和悬念感");
+    if (a.patterns.some(function (p) { return p.id === "compare" || p.id === "ranking"; }))
+      thumbTips.push("左右分屏 / VS 构图,或元素并排 + 对勾叉号,直观传达「对比/盘点」");
+    if (a.patterns.some(function (p) { return p.id === "tutorial" || p.id === "number"; }))
+      thumbTips.push("成品效果图 + 醒目数字(如「5个」「30天」),承诺具体收获");
+    thumbTips.push("同频道保持固定模板(字体/色带/头像位置),形成识别度;文字不超过 4~6 个词");
+    var thumbHtml = "";
+    if (withThumbs.length) {
+      thumbHtml += '<div class="thumbgrid">' + withThumbs.slice(0, 8).map(function (v) {
+        var id = v.videoId || extractVideoId(v.url);
+        return "<figure><img loading='lazy' src='https://i.ytimg.com/vi/" + id + "/hqdefault.jpg' alt=''>" +
+          "<figcaption>" + esc(v.title) + (v.views != null ? " · " + fmtViews(v.views) : "") + "</figcaption></figure>";
+      }).join("") + "</div>";
+    } else {
+      thumbHtml += "<p class='hint'>没有视频链接,无法拉取真实缩略图(在「🔗 URL 抓取」页导入链接即可显示)。根据标题风格推断的缩略图建议:</p>";
+    }
+    thumbHtml += "<ul class='plain'>" + thumbTips.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>";
+    $("thumbs").innerHTML = thumbHtml;
+
+    // 结构
+    $("structures").innerHTML = a.patterns.slice(0, 4)
+      .filter(function (p) { return p.id !== "bracket"; })
+      .map(function (p) {
+        return '<div class="bar-row" style="align-items:flex-start"><span class="lbl"><b>' + p.name + "</b></span>" +
+          "<span style='flex:1;font-size:13.5px;color:var(--ink-soft);line-height:1.7'>" + esc(p.structure) + "</span></div>";
+      }).join("") || "<p class='hint'>样本不足。</p>";
+
+    // 观众
+    $("audience").innerHTML = a.audience.length ? a.audience.map(function (x) {
+      return '<div class="bar-row"><span class="lbl">' + x.need.split(":")[0] + "</span>" +
+        '<span class="bar-track"><span class="bar-fill" style="width:' + Math.round(x.share * 100) + '%"></span></span>' +
+        '<span class="val">' + Math.round(x.share * 100) + "% · " + x.need.split(":")[1] + "</span></div>";
+    }).join("") : "<p class='hint'>样本不足。</p>";
+
+    renderIdeas();
+  }
+
+  function renderIdeas() {
+    $("ideas").innerHTML = state.ideas.map(function (idea, i) {
+      return '<div class="idea"><div class="t">' + (i + 1) + ". " + esc(idea.title) + "</div>" +
+        '<div class="row"><b>切入角度:</b>' + esc(idea.angle) + "</div>" +
+        '<div class="row"><b>推荐结构:</b>' + esc(idea.structure) + "</div>" +
+        '<div class="row"><b>参考依据:</b>' + esc(idea.ref) + "</div></div>";
+    }).join("");
+  }
+
+  // ---- 导出 ----
+  function reportMd() {
+    return buildReport(state.analysis, state.ideas, $("nicheBox").value.trim());
+  }
+  $("copyReport").addEventListener("click", function () {
+    if (!state.analysis) return;
+    var md = reportMd();
+    (navigator.clipboard ? navigator.clipboard.writeText(md) : Promise.reject())
+      .then(function () { $("exportMsg").textContent = "✅ 已复制到剪贴板"; })
+      .catch(function () {
+        // 回退:临时 textarea
+        var ta = document.createElement("textarea");
+        ta.value = md; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); $("exportMsg").textContent = "✅ 已复制到剪贴板"; }
+        catch (e) { $("exportMsg").textContent = "复制失败,请用「下载报告」"; }
+        ta.remove();
+      });
+  });
+  $("downloadReport").addEventListener("click", function () {
+    if (!state.analysis) return;
+    var blob = new Blob([reportMd()], { type: "text/markdown;charset=utf-8" });
+    var aEl = document.createElement("a");
+    aEl.href = URL.createObjectURL(blob);
+    aEl.download = "creator-research-report.md";
+    aEl.click();
+    URL.revokeObjectURL(aEl.href);
+  });
+  </script>
+</body>
+</html>
