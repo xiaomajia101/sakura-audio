@@ -27,6 +27,7 @@ export const openaiProvider = registerProvider({
   generateCopy: notReady('OpenAI'),
   generateScript: notReady('OpenAI'),
   generateImage: notReady('OpenAI'),
+  enhanceImage: notReady('OpenAI'),   // gpt-image 图片编辑：产品图修饰 / 去背 / 重打光
 });
 
 /** Midjourney —— 图片生成（经第三方代理 API） */
@@ -49,6 +50,7 @@ export const jimengProvider = registerProvider({
   docs: 'https://www.volcengine.com/docs',
   get apiKey() { return PROVIDER_CONFIG.jimeng.apiKey; },
   generateImage: notReady('即梦'),
+  enhanceImage: notReady('即梦'),     // 图生图：产品图风格化修饰
   createVideoTask: notReady('即梦'),
   getVideoTask: notReady('即梦'),
 });

@@ -477,6 +477,57 @@ export function mockImageDataUrl(scene, brief) {
 }
 
 /* ========================================================================
+ * Mock 产品图修饰（Canvas 实调色：按风格叠加色调 / 对比 / 暗角）
+ * ====================================================================== */
+
+function gradeImage(imageUrl, styleDef) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 1600 / img.naturalWidth);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale);
+        c.height = Math.round(img.naturalHeight * scale);
+        const ctx = c.getContext('2d');
+
+        // 基础调色
+        ctx.filter = 'contrast(1.08) saturate(1.16) brightness(1.04)';
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        ctx.filter = 'none';
+
+        // 按视频风格叠加色调（柔光混合）
+        const [c1, c2] = styleDef.grad;
+        const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // 商业感暗角
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        const r = Math.hypot(c.width, c.height) / 2;
+        const vg = ctx.createRadialGradient(c.width / 2, c.height / 2, r * 0.55, c.width / 2, c.height / 2, r * 1.05);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(0,0,0,0.30)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        resolve(c.toDataURL('image/jpeg', 0.92));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => reject(new Error('图片加载失败，无法修饰'));
+    img.src = imageUrl;
+  });
+}
+
+/* ========================================================================
  * Mock 视频任务（异步状态机）
  * ====================================================================== */
 
@@ -535,6 +586,14 @@ export const mockProvider = registerProvider({
       url: mockImageDataUrl(options.scene, options.brief),
       meta: { provider: 'mock', prompt },
     };
+  },
+
+  async enhanceImage(image, options = {}) {
+    // 模拟后台修饰耗时 + 真实 Canvas 调色，让效果肉眼可见
+    await delay(rand(700, 1400));
+    const styleDef = STYLE_DEFS[options.style] || STYLE_DEFS.brand;
+    const url = await gradeImage(image, styleDef);
+    return { url, meta: { provider: 'mock', style: styleDef.id } };
   },
 
   async createVideoTask(prompt, image, options = {}) {

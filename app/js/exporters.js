@@ -64,7 +64,8 @@ export function exportStoryboardJson(project) {
       generator: 'AdCraft Studio',
       version: 1,
       generatedAt: project.generatedAt,
-      brief: project.brief,
+      // 产品图为 data URL，体积大，JSON 里只记数量；图片本体见 ZIP 包 assets/
+      brief: { ...project.brief, productImages: undefined, productImageCount: project.brief.productImages?.length || 0 },
     },
     copy: project.copy,
     script: project.script,
@@ -81,6 +82,7 @@ export function exportStoryboardJson(project) {
       imagePrompt: sc.imagePrompt,
       videoPrompt: sc.videoPrompt,
       imageStatus: sc.image.status,
+      imageSource: sc.image.source,
       videoStatus: sc.video.status,
     })),
   };
@@ -146,6 +148,9 @@ export function exportClientBriefMd(project) {
     `| 成片时长 | ${m.duration} |`,
     `| 交付语言 | ${m.language} |`,
     `| 分镜数量 | ${project.scenes.length} 个镜头 |`,
+    ...(project.brief.productImages?.length
+      ? [`| 产品图片 | ${project.brief.productImages.length} 张（甲方提供，已 AI 修饰并用于分镜/视频生成） |`]
+      : []),
     '',
     '## 二、核心文案',
     '',
@@ -233,6 +238,15 @@ export function downloadProjectZip(project) {
       } catch { /* 跳过无法解析的图片 */ }
     }
   }
+  // 甲方产品图（已修饰）一并打包
+  (project.brief.productImages || []).forEach((p, i) => {
+    if (p.url?.startsWith('data:')) {
+      try {
+        const { bytes, ext } = dataUrlToBytes(p.url);
+        files.push({ name: `assets/product-${pad2(i + 1)}.${ext}`, data: bytes });
+      } catch { /* 跳过 */ }
+    }
+  });
   const name = (project.brief.productName || 'ad-campaign').replace(/[\\/:*?"<>|\s]+/g, '-');
   downloadBlob(makeZip(files), `${name}-广告方案.zip`);
 }

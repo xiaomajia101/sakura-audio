@@ -90,6 +90,33 @@ export function renderProviders() {
   }).join('');
 }
 
+/* ---------------- 产品图片上传区 ---------------- */
+
+const PIMG_BADGE = {
+  raw: { cls: '', label: '原图' },
+  enhancing: { cls: 'is-enhancing', label: 'AI 修饰中' },
+  enhanced: { cls: 'is-enhanced', label: '✓ 已修饰' },
+  failed: { cls: '', label: '修饰失败' },
+};
+
+export function renderProductImages(images) {
+  const el = document.getElementById('productImages');
+  const thumbs = images.map((im) => {
+    const b = PIMG_BADGE[im.status] || PIMG_BADGE.raw;
+    return `
+    <div class="pimg" title="${esc(im.name)}">
+      <img src="${im.enhancedUrl || im.url}" alt="${esc(im.name)}">
+      ${im.status === 'enhancing' ? '<div class="pimg-overlay"><span class="ms-spin"></span></div>' : ''}
+      <span class="pimg-badge ${b.cls}">${b.label}</span>
+      <button type="button" class="pimg-remove" data-action="pimg-remove" data-id="${im.id}" aria-label="删除">✕</button>
+    </div>`;
+  }).join('');
+  el.innerHTML = `${thumbs}
+    <button type="button" class="pimg-add" data-action="pimg-add">
+      <span class="plus">＋</span>上传产品图
+    </button>`;
+}
+
 /* ---------------- Brief 表单选项 ---------------- */
 
 export function renderBriefOptions(selected) {
@@ -244,12 +271,14 @@ export function togglePromptOpen(sceneId, kind) {
   promptOpen.set(k, !promptOpen.get(k));
 }
 
-function mediaHTML(scene) {
+const MEDIA_SRC_LABEL = { upload: '已上传', product: '产品图', ai: 'AI 生成' };
+
+function mediaHTML(scene, hasProductImages) {
   const img = scene.image;
   let inner = '';
   if (img.status === 'done' && img.url) {
     inner = `<img src="${img.url}" alt="Scene ${scene.index} 预览图" loading="lazy">
-      <span class="media-src">${img.source === 'upload' ? '已上传' : 'AI 生成'}</span>`;
+      <span class="media-src">${MEDIA_SRC_LABEL[img.source] || 'AI 生成'}</span>`;
     if (scene.video.status === 'done') {
       inner += `<div class="media-play"><span class="play-btn">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>
@@ -267,6 +296,7 @@ function mediaHTML(scene) {
     ${inner}
     <div class="media-actions">
       <button class="media-btn" data-action="regen-image" data-scene="${scene.id}" ${img.status === 'generating' ? 'disabled' : ''}>↻ ${img.status === 'done' ? '重新生成' : '生成图片'}</button>
+      ${hasProductImages ? `<button class="media-btn" data-action="use-product-image" data-scene="${scene.id}">📷 用产品图</button>` : ''}
       <button class="media-btn" data-action="upload-image" data-scene="${scene.id}">⬆ 上传替换</button>
     </div>
   </div>`;
@@ -311,7 +341,8 @@ function promptBlockHTML(scene, kind) {
   </div>`;
 }
 
-export function sceneCardInnerHTML(scene) {
+export function sceneCardInnerHTML(scene, project) {
+  const hasProductImages = !!project?.brief?.productImages?.length;
   return `
   <div class="scene-top">
     <span class="scene-no">SCENE ${pad2(scene.index)}</span>
@@ -320,7 +351,7 @@ export function sceneCardInnerHTML(scene) {
     <span class="scene-tag">情绪·${esc(scene.emotion)}</span>
     <span class="scene-tag">${esc(scene.camera)}</span>
   </div>
-  ${mediaHTML(scene)}
+  ${mediaHTML(scene, hasProductImages)}
   <div class="scene-body">
     <div class="scene-row"><span class="sr-label">画面</span><span class="sr-val">${esc(scene.visual)}</span></div>
     <div class="scene-row sr-narr"><span class="sr-label">旁白</span><span class="sr-val">${esc(scene.narration)}</span></div>
@@ -358,7 +389,7 @@ function boardSectionHTML(project) {
     ${taskSummaryHTML(project)}
     <div class="ws-body">
       <div class="board-grid">
-        ${project.scenes.map((sc) => `<article class="scene-card" data-scene-card="${sc.id}">${sceneCardInnerHTML(sc)}</article>`).join('')}
+        ${project.scenes.map((sc) => `<article class="scene-card" data-scene-card="${sc.id}">${sceneCardInnerHTML(sc, project)}</article>`).join('')}
       </div>
     </div>
   </section>`;
@@ -411,7 +442,7 @@ export function renderWorkspace(project, { generating = false, stageIndex = 0 } 
 /** 局部更新：单张分镜卡片 + 任务汇总条 */
 export function updateSceneCard(project, scene) {
   const card = document.querySelector(`[data-scene-card="${scene.id}"]`);
-  if (card) card.innerHTML = sceneCardInnerHTML(scene);
+  if (card) card.innerHTML = sceneCardInnerHTML(scene, project);
   const summary = document.getElementById('taskSummary');
   if (summary) summary.outerHTML = taskSummaryHTML(project);
 }

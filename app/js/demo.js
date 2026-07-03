@@ -6,7 +6,49 @@
  */
 
 import { buildCopy, buildScript, mockImageDataUrl } from './providers/mock.js';
-import { initSceneRuntime } from './pipeline.js';
+import { initSceneRuntime, PRODUCT_BEATS } from './pipeline.js';
+
+/** 演示用「产品图」：SVG 绘制的耳机渲染图（模拟甲方上传并已 AI 修饰） */
+function demoProductSvg(variant) {
+  const bg = variant === 0
+    ? ['#1a2a4d', '#060b1c']
+    : ['#3a2a5d', '#0c0818'];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/>
+    </linearGradient>
+    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8ecf8"/><stop offset="1" stop-color="#8a93b8"/>
+    </linearGradient>
+    <radialGradient id="hl" cx="0.35" cy="0.25" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.20"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="900" fill="url(#b)"/>
+  <rect width="900" height="900" fill="url(#hl)"/>
+  <ellipse cx="450" cy="760" rx="260" ry="34" fill="#000" opacity="0.35"/>
+  <path d="M250 470 a200 210 0 0 1 400 0" fill="none" stroke="url(#m)" stroke-width="46" stroke-linecap="round"/>
+  <rect x="206" y="450" width="110" height="230" rx="52" fill="url(#m)"/>
+  <rect x="584" y="450" width="110" height="230" rx="52" fill="url(#m)"/>
+  <rect x="224" y="472" width="74" height="186" rx="37" fill="#10162c"/>
+  <rect x="602" y="472" width="74" height="186" rx="37" fill="#10162c"/>
+  <circle cx="261" cy="565" r="13" fill="#22d3ee" opacity="0.9"/>
+  <circle cx="639" cy="565" r="13" fill="#7c5cff" opacity="0.9"/>
+  <text x="450" y="850" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" letter-spacing="6" fill="#ffffff" opacity="0.5">AIRSONIC PRO · ${variant === 0 ? 'MIDNIGHT' : 'VIOLET'}</text>
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+export function buildDemoProductImages() {
+  return [0, 1].map((v) => ({
+    id: `demo-pimg-${v + 1}`,
+    name: `airsonic-pro-${v === 0 ? 'midnight' : 'violet'}.jpg`,
+    url: demoProductSvg(v),
+    enhancedUrl: demoProductSvg(v),
+    status: 'enhanced',
+  }));
+}
 
 export const DEMO_BRIEF = {
   productName: '声岛 AirSonic Pro 降噪耳机',
@@ -28,8 +70,11 @@ export const DEMO_BRIEF = {
  * 其中一个镜头由 main.js 在载入后真实启动 mock 视频任务，
  * 打开页面就能看到进度条动起来。
  */
-export function buildDemoProject() {
-  const brief = { ...DEMO_BRIEF };
+export function buildDemoProject(productImages = []) {
+  const brief = {
+    ...DEMO_BRIEF,
+    productImages: productImages.map((p) => ({ url: p.enhancedUrl || p.url })),
+  };
   const copy = buildCopy(brief);
   const script = buildScript(brief, copy);
   const scenes = script.scenes.map((s) => initSceneRuntime(s, brief));
@@ -37,6 +82,17 @@ export function buildDemoProject() {
   // 所有分镜图片就绪（mock 占位图）
   for (const sc of scenes) {
     sc.image = { status: 'done', url: mockImageDataUrl(sc, brief), source: 'ai' };
+  }
+
+  // 产品图填入产品强相关镜头（与正式生成流程一致）
+  if (brief.productImages.length) {
+    let i = 0;
+    for (const sc of scenes) {
+      if (PRODUCT_BEATS.includes(sc.beat)) {
+        sc.image = { status: 'done', url: brief.productImages[i % brief.productImages.length].url, source: 'product' };
+        i++;
+      }
+    }
   }
 
   // 预置视频任务状态：完成 ×2、失败 ×1，其余未开始

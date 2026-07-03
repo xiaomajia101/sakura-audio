@@ -9,27 +9,41 @@ import { activeProvider, STYLE_DEFS } from './providers/index.js';
 
 /* ---------------- 提示词构建（provider 无关，真实 API 可直接复用） ---------------- */
 
+/** 产品图会被自动分配到这些叙事节拍的镜头（产品强相关镜头） */
+export const PRODUCT_BEATS = ['reveal', 'feature', 'feature2', 'cta'];
+
+function usesProductImage(scene, brief) {
+  return !!(brief.productImages?.length && PRODUCT_BEATS.includes(scene.beat));
+}
+
 export function buildImagePrompt(scene, brief) {
   const S = STYLE_DEFS[brief.style] || STYLE_DEFS.brand;
   const subject = brief.productName ? `featuring the product "${brief.productName}"` : 'product-centric composition';
   return [
     scene.visual,
     subject,
+    usesProductImage(scene, brief)
+      ? 'use the provided product photo as the main subject reference, keep the product identity and details consistent'
+      : null,
     S.imageStyle,
     '16:9 cinematic composition, commercial advertising still, ultra detailed, professional color grading, 8k',
     '--no watermark, text, logo distortion',
-  ].join(', ');
+  ].filter(Boolean).join(', ');
 }
 
 export function buildVideoPrompt(scene, brief) {
   const S = STYLE_DEFS[brief.style] || STYLE_DEFS.brand;
   return [
     `Animate this storyboard frame: ${scene.visual}`,
+    usesProductImage(scene, brief)
+      ? 'use the input image as the first frame, preserve the product appearance exactly'
+      : null,
+    `ad copy guidance (voiceover): "${scene.narration}"`,
     `camera: ${scene.cameraEn}`,
     S.motionStyle,
     `duration ${scene.duration}s, 16:9, 24fps`,
     'seamless natural motion, no morphing artifacts, commercial grade quality',
-  ].join(', ');
+  ].filter(Boolean).join(', ');
 }
 
 /* ---------------- 场景运行时状态 ---------------- */
@@ -69,6 +83,18 @@ export async function generateCampaign(brief, onStage = () => {}) {
   await new Promise((r) => setTimeout(r, 550));
   const scenes = script.scenes.map((s) => initSceneRuntime(s, brief));
 
+  // 甲方产品图（已修饰）自动填入产品强相关镜头，作为分镜首帧
+  const pimgs = brief.productImages || [];
+  if (pimgs.length) {
+    let i = 0;
+    for (const sc of scenes) {
+      if (PRODUCT_BEATS.includes(sc.beat)) {
+        sc.image = { status: 'done', url: pimgs[i % pimgs.length].url, source: 'product' };
+        i++;
+      }
+    }
+  }
+
   onStage(4);
   return {
     brief: { ...brief },
@@ -78,6 +104,23 @@ export async function generateCampaign(brief, onStage = () => {}) {
     status: 'ready',
     generatedAt: new Date().toISOString(),
   };
+}
+
+/* ---------------- 产品图修饰 ---------------- */
+
+/**
+ * 对甲方上传的产品图做 AI 修饰（经 image provider 的 enhanceImage）。
+ * @param {string} imageUrl  原图（data URL）
+ * @param {object} brief     用于取风格
+ * @returns {string} 修饰后图片 URL
+ */
+export async function enhanceProductImage(imageUrl, brief) {
+  const image = activeProvider('image');
+  if (typeof image.enhanceImage !== 'function') {
+    throw new Error(`当前图片引擎 ${image.name} 暂不支持图片修饰`);
+  }
+  const res = await image.enhanceImage(imageUrl, { style: brief.style, brief });
+  return res.url;
 }
 
 /* ---------------- 图片生成 ---------------- */

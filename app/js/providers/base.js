@@ -14,6 +14,10 @@
  * ImageProvider（分镜图片）
  *   async generateImage(prompt, options) -> { url, meta? }
  *     options: { sceneIndex, aspectRatio, style }
+ *   async enhanceImage(image, options)   -> { url, meta? }
+ *     对甲方上传的产品图做 AI 修饰（调色 / 去背 / 补光 / 风格统一），
+ *     image 为 data URL 或 http(s) 地址，options: { style, brief }
+ *     真实接入可对接 OpenAI gpt-image 编辑、即梦图生图等
  *
  * VideoProvider（分镜视频，异步任务模型）
  *   async createVideoTask(prompt, image, options) -> { taskId }

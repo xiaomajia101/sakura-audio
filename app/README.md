@@ -24,7 +24,8 @@ python3 -m http.server 8000
 
 | 模块 | 说明 |
 | --- | --- |
-| Brief 输入 | 原始文案（必填）、产品名、目标用户、6 种视频风格、15/30/60s、中/英文 |
+| Brief 输入 | 原始文案（必填）、产品名、目标用户、产品图上传、6 种视频风格、15/30/60s、中/英文 |
+| 产品图修饰 | 甲方上传产品实拍图 → AI 自动修饰（mock 版为按风格的 Canvas 调色），修饰后自动填入产品相关镜头并作为视频生成的首帧输入 |
 | 文案润色 | 主标题、正文、卖点、痛点、CTA |
 | 脚本生成 | 创意概述、配音/音乐建议、按镜头拆分的完整脚本 |
 | 分镜卡片 | 编号、时长、画面、旁白、字幕、情绪、运镜、图片预览、提示词、视频任务状态 |
@@ -61,7 +62,8 @@ app/
 2. **实现 adapter**：在 `js/providers/stubs.js` 中把对应 provider 的方法替换为真实 API 调用，保持与 `base.js` 顶部约定一致的输入输出结构（`mock.js` 是完整参考实现）：
    - 文案/脚本：`generateCopy(brief)`、`generateScript(brief, copy)`
    - 图片：`generateImage(prompt, options) -> { url }`
-   - 视频（异步任务模型）：`createVideoTask(prompt, image, options) -> { taskId }`、`getVideoTask(taskId) -> { status, progress, url }`
+   - 产品图修饰：`enhanceImage(image, options) -> { url }`（可对接 gpt-image 编辑、即梦图生图等做去背/补光/风格统一）
+   - 视频（异步任务模型）：`createVideoTask(prompt, image, options) -> { taskId }`、`getVideoTask(taskId) -> { status, progress, url }`，其中 `image` 为分镜首帧——若甲方上传了产品图，产品相关镜头会自动以修饰后的产品图作为输入
 3. **切换生效**：把该 provider 的 `ready` 改为 `true`，并在 `config.js` 的 `ACTIVE_PROVIDERS` 中按能力（text / image / video）指定 provider id。
 
 > ⚠️ 安全提示：这是纯前端项目，API Key 写在前端会暴露给所有访问者。生产环境请把真实调用放在自己的后端代理（云函数 / Cloudflare Worker），前端 adapter 只请求代理地址。

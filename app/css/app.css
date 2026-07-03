@@ -222,6 +222,75 @@ input[type="text"]:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(124, 92, 255, .18);
 }
 
+.field .label-note { font-weight: 400; color: var(--muted); font-size: 11px; }
+
+/* 产品图片上传区 */
+.pimg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pimg, .pimg-add {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pimg-add {
+  border-style: dashed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.pimg-add:hover { border-color: var(--accent); color: var(--text-2); background: var(--card-2); }
+.pimg-add .plus { font-size: 20px; line-height: 1; color: var(--accent); }
+.pimg-badge {
+  position: absolute;
+  left: 5px; bottom: 5px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 13, 25, .78);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: var(--text-2);
+  backdrop-filter: blur(4px);
+}
+.pimg-badge.is-enhanced { color: var(--ok); border-color: rgba(52, 211, 153, .4); }
+.pimg-badge.is-enhancing { color: var(--accent-2); }
+.pimg-remove {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(10, 13, 25, .78);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid; place-items: center;
+}
+.pimg-remove:hover { background: var(--err); color: #fff; }
+.pimg-overlay {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgba(9, 12, 23, .55);
+}
+.pimg-overlay .ms-spin {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2.5px solid var(--card-3); border-top-color: var(--accent-2);
+  animation: spin .8s linear infinite;
+}
+
 /* 风格 chips */
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -834,12 +903,25 @@ input[type="text"]:focus, textarea:focus {
 
 /* ---------------- 响应式 ---------------- */
 
+/* 触屏设备：悬浮操作按钮常显（无 hover 可用） */
+@media (hover: none) {
+  .scene-card .media-actions { opacity: 1; transform: none; }
+  .btn:hover, .scene-card:hover { transform: none; }
+}
+
+/* 中屏（小笔记本 / 横屏平板）：收窄侧栏 */
+@media (max-width: 1280px) {
+  .layout { grid-template-columns: 320px minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .board-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
+
 @media (max-width: 1180px) {
   .stepper { display: none; }
 }
 
+/* 平板竖屏 / 手机：单列布局 */
 @media (max-width: 980px) {
-  .layout { grid-template-columns: 1fr; padding: 15px; gap: 16px; }
+  .layout { grid-template-columns: 1fr; padding: 14px; gap: 16px; }
   .sidebar { position: static; max-height: none; overflow: visible; }
   .copy-grid { grid-template-columns: 1fr; }
   .field-row { grid-template-columns: 1fr; }
@@ -850,4 +932,28 @@ input[type="text"]:focus, textarea:focus {
   .hero { padding: 44px 22px; }
   .board-grid { grid-template-columns: 1fr; }
   .ws-body { padding: 16px; }
+  .pimg-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* 手机窄屏 */
+@media (max-width: 560px) {
+  html, body { font-size: 14.5px; }
+  .layout { padding: 10px; gap: 12px; }
+  .panel { padding: 16px; }
+  .ws-head { padding: 13px 14px; flex-wrap: wrap; }
+  .ws-head-right { width: 100%; margin-left: 0; }
+  .ws-head-right .btn { flex: 1; }
+  .ws-body { padding: 12px; }
+  .copy-headline { font-size: 18px; }
+  .scene-top { padding: 10px 12px; }
+  .scene-body { padding: 12px 12px 4px; }
+  .scene-foot { padding: 10px 12px; flex-wrap: wrap; }
+  .task-summary { padding: 11px 14px; gap: 11px; }
+  .export-grid { grid-template-columns: 1fr; }
+  .hero { padding: 34px 16px; }
+  .hero-steps { gap: 6px; }
+  .hero-steps .hs { padding: 5px 11px; font-size: 12px; }
+  .pimg-grid { grid-template-columns: repeat(3, 1fr); }
+  .btn-generate { padding: 12px; }
+  .toast { max-width: calc(100vw - 32px); text-align: center; }
 }
