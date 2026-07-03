@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* ============ AdCraft Studio 设计令牌（深色 AI SaaS 风格） ============ */
+@theme {
+  --color-bg: #090c17;
+  --color-bgsoft: #0d1120;
+  --color-card: #12172a;
+  --color-card2: #171d33;
+  --color-card3: #1d2440;
+  --color-line: #222b4d;
+  --color-linesoft: #1a2140;
+  --color-ink: #eef1fb;
+  --color-ink2: #b6bedb;
+  --color-mute: #7e88ad;
+  --color-accent: #7c5cff;
+  --color-accent2: #22d3ee;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-err: #f87171;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+
+  --animate-rise: rise 0.4s ease both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  @apply bg-bg text-ink font-sans antialiased text-[15px] leading-relaxed;
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(124, 92, 255, 0.14), transparent 60%),
+    radial-gradient(900px 480px at -10% 15%, rgba(34, 211, 238, 0.09), transparent 55%),
+    var(--color-bg);
+  background-attachment: fixed;
+}
+
+::selection { background: rgba(124, 92, 255, 0.45); }
+
+/* 细滚动条 */
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
+/* 常用组合样式 */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-card3 px-4 py-2
+      text-[13.5px] font-semibold text-ink whitespace-nowrap cursor-pointer
+      transition-all duration-150 hover:border-accent hover:-translate-y-px active:translate-y-0
+      disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none;
+  }
+  .btn-primary {
+    @apply border-0 bg-gradient-to-r from-accent to-accent2 shadow-[0_4px_16px_rgba(124,92,255,0.38)]
+      hover:brightness-110 hover:shadow-[0_6px_22px_rgba(124,92,255,0.5)];
+  }
+  .btn-ghost { @apply bg-transparent text-ink2 hover:text-ink hover:bg-card2; }
+  .btn-xs { @apply px-2.5 py-1 text-xs rounded-md gap-1; }
+
+  .panel {
+    @apply rounded-2xl border border-linesoft bg-gradient-to-b from-card2 to-card p-5
+      shadow-[0_4px_16px_rgba(3,6,18,0.3)];
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-bgsoft px-3 py-2.5 text-sm text-ink leading-relaxed
+      placeholder:text-[#5b648a] transition-colors
+      focus:outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/20;
+  }
+
+  .tag {
+    @apply inline-flex items-center rounded-full border border-line bg-card3 px-2.5 py-0.5
+      text-[11px] text-ink2 whitespace-nowrap;
+  }
+}
